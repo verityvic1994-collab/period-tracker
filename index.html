@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>我的貼心健康管理 App</title>
-    <!-- 引入 Chart.js 圖表庫 -->
+    <!-- 引入 Chart.js 圖表庫（供喝水趨勢圖使用） -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         :root {
@@ -12,7 +12,6 @@
             --secondary-color: #ffe4e6;
             --bg-color: #fff5f7;
             --text-color: #333;
-            /* 顏色變數修正 */
             --sex-border-color: #ff7979; /* 性行為邊框顏色 (亮粉) */
             --period-end-border-color: #880e4f; /* 月經結束邊框顏色 (勃艮第紅) */
         }
@@ -82,6 +81,95 @@
             border-radius: 10px;
             margin-bottom: 20px;
         }
+
+        /* 月曆樣式 */
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .calendar-title {
+            font-weight: bold;
+            color: var(--primary-color);
+            font-size: 1.05rem;
+        }
+        .calendar-nav-btns {
+            display: flex;
+            gap: 6px;
+        }
+        .cal-btn {
+            background: var(--secondary-color);
+            color: #d63031;
+            border: none;
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .cal-btn:hover {
+            background: #ffd1d8;
+        }
+        .calendar-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: #888;
+            margin-bottom: 6px;
+        }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            text-align: center;
+        }
+        .cal-day {
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            border-radius: 50%;
+            color: #444;
+            user-select: none;
+        }
+        .cal-day.empty {
+            visibility: hidden;
+        }
+        .cal-day.today {
+            border: 1.5px solid var(--primary-color);
+            font-weight: bold;
+        }
+        /* 有月經的天數顏色標示 */
+        .cal-day.has-period {
+            background-color: var(--primary-color);
+            color: #fff;
+            font-weight: bold;
+            box-shadow: 0 2px 6px rgba(255, 107, 129, 0.35);
+        }
+        .calendar-legend {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 12px;
+            margin-top: 10px;
+            font-size: 0.8rem;
+            color: #666;
+        }
+        .legend-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: var(--primary-color);
+            margin-right: 4px;
+            vertical-align: middle;
+        }
+
         .form-group {
             margin-bottom: 15px;
         }
@@ -92,7 +180,6 @@
             font-size: 0.9rem;
         }
 
-        /* 恢復原本月經頁面乾淨的 input, select, textarea 樣式 */
         input, select, textarea {
             width: 100%;
             padding: 10px;
@@ -133,7 +220,7 @@
             margin-right: 5px;
         }
 
-        /* 新增性行為開關樣式 */
+        /* 性行為開關樣式 */
         .switch-group {
             display: flex;
             align-items: center;
@@ -198,37 +285,47 @@
         .history-item {
             background: #f9f9f9;
             padding: 12px;
+            padding-right: 95px;
             border-radius: 8px;
             margin-bottom: 10px;
             border-left: 4px solid var(--primary-color);
             font-size: 0.9rem;
             position: relative;
+            line-height: 1.5;
         }
-        /* 新增彩色邊框樣式類別 */
         .history-item.has-sex {
             border-right: 4px solid var(--sex-border-color);
-            padding-right: 16px; /* 避免內容被邊框蓋住 */
         }
         .history-item.period-end {
             border-right: 4px solid var(--period-end-border-color);
-            padding-right: 16px; /* 避免內容被邊框蓋住 */
         }
-        /* 當同時符合時，優先顯示月經結束的紅色框 */
         .history-item.has-sex.period-end {
             border-right: 4px solid var(--period-end-border-color);
         }
 
-        .history-item button.delete-btn {
+        .item-actions {
             position: absolute;
             right: 10px;
             top: 10px;
+            display: flex;
+            gap: 5px;
+        }
+        .edit-btn {
+            background: #ffa502;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+        .delete-btn {
             background: #ff4757;
             color: white;
             border: none;
             padding: 4px 8px;
             border-radius: 4px;
             font-size: 0.75rem;
-            width: auto;
             cursor: pointer;
         }
     </style>
@@ -247,13 +344,33 @@
     <!-- ================= 頁面一：月經與體溫紀錄 ================= -->
     <div id="period-tab" class="tab-content active">
         <div class="card" id="status-card">
-            <h3>下次經期預測</h3>
-            <p id="prediction-text">記錄幾次生理期後，這裡將為您精準預測</p>
+            <h3 style="margin-top: 0;">下次經期預測</h3>
+            <p id="prediction-text" style="margin-bottom: 0;">記錄幾次生理期後，這裡將為您精準預測</p>
         </div>
 
+        <!-- 日期查看月曆卡片 -->
         <div class="chart-card">
-            <h3 style="text-align: center; margin-top: 0; color: #ff6b81; font-size: 1rem;">📈 基礎體溫趨勢圖</h3>
-            <canvas id="tempChart"></canvas>
+            <div class="calendar-header">
+                <span class="calendar-title" id="calendar-month-label">📅 2026年 12月</span>
+                <div class="calendar-nav-btns">
+                    <button type="button" class="cal-btn" onclick="changeMonth(-1)">◀</button>
+                    <button type="button" class="cal-btn" onclick="resetToToday()">今天</button>
+                    <button type="button" class="cal-btn" onclick="changeMonth(1)">▶</button>
+                </div>
+            </div>
+            <div class="calendar-weekdays">
+                <div>日</div>
+                <div>一</div>
+                <div>二</div>
+                <div>三</div>
+                <div>四</div>
+                <div>五</div>
+                <div>六</div>
+            </div>
+            <div class="calendar-grid" id="calendar-grid"></div>
+            <div class="calendar-legend">
+                <span><span class="legend-dot"></span>有月經的日子</span>
+            </div>
         </div>
 
         <form id="period-form">
@@ -280,7 +397,6 @@
                 </select>
             </div>
 
-            <!-- 新增性行為選項 (使用開關樣式) -->
             <div class="form-group">
                 <label>性行為</label>
                 <div class="switch-group">
@@ -332,7 +448,7 @@
     <!-- ================= 頁面二：排便與喝水紀錄 ================= -->
     <div id="water-poop-tab" class="tab-content">
         <div class="card" style="background: #e3f2fd; color: #0d47a1;">
-            <h3>💡 健康小提示</h3>
+            <h3 style="margin-top: 0;">💡 健康小提示</h3>
             <p style="margin: 0; font-size: 0.9rem;">每天補充足夠水分並規律排便，有助於維持身體新陳代謝喔！</p>
         </div>
 
@@ -364,7 +480,7 @@
                 </select>
             </div>
 
-            <div class="form-group" id="poop-shape-group">
+            <div class="form-group" id="poop-shape-group" style="display: none;">
                 <label for="poop-shape">大便型態 (Bristol 分型參考)</label>
                 <select id="poop-shape">
                     <option value="正常成形 🍌">正常成形 🍌</option>
@@ -390,8 +506,17 @@
 </div>
 
 <script>
-    document.getElementById('period-date').valueAsDate = new Date();
-    document.getElementById('wp-date').valueAsDate = new Date();
+    // 初始化日期欄位為今日
+    function getTodayString() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    document.getElementById('period-date').value = getTodayString();
+    document.getElementById('wp-date').value = getTodayString();
 
     function switchTab(tabName) {
         document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.remove('active'));
@@ -400,6 +525,7 @@
         if (tabName === 'period') {
             document.querySelector('.nav-tabs button:nth-child(1)').classList.add('active');
             document.getElementById('period-tab').classList.add('active');
+            renderCalendar();
         } else {
             document.querySelector('.nav-tabs button:nth-child(2)').classList.add('active');
             document.getElementById('water-poop-tab').classList.add('active');
@@ -410,19 +536,80 @@
     function togglePoopShape() {
         const count = document.getElementById('poop-count').value;
         const shapeGroup = document.getElementById('poop-shape-group');
-        if (count === '0') {
-            shapeGroup.style.display = 'none';
-        } else {
-            shapeGroup.style.display = 'block';
-        }
+        shapeGroup.style.display = (count === '0') ? 'none' : 'block';
     }
 
-    // ================= 1. 月經與體溫邏輯 =================
+    // ================= 1. 月經與月曆邏輯 =================
     let periodRecords = JSON.parse(localStorage.getItem('period_records')) || [];
     const periodForm = document.getElementById('period-form');
     const periodHistoryContainer = document.getElementById('period-history-container');
     const predictionText = document.getElementById('prediction-text');
-    let tempChart = null;
+
+    // 目前月曆檢視的年份與月份 (0-indexed)
+    const initialDate = new Date();
+    let calYear = initialDate.getFullYear();
+    let calMonth = initialDate.getMonth();
+
+    function changeMonth(delta) {
+        calMonth += delta;
+        if (calMonth < 0) {
+            calMonth = 11;
+            calYear--;
+        } else if (calMonth > 11) {
+            calMonth = 0;
+            calYear++;
+        }
+        renderCalendar();
+    }
+
+    function resetToToday() {
+        const now = new Date();
+        calYear = now.getFullYear();
+        calMonth = now.getMonth();
+        renderCalendar();
+    }
+
+    function renderCalendar() {
+        const grid = document.getElementById('calendar-grid');
+        const label = document.getElementById('calendar-month-label');
+        label.textContent = `📅 ${calYear}年 ${calMonth + 1}月`;
+        grid.innerHTML = '';
+
+        // 整理所有「有月經」的日期集合 (經血量不為 '無')
+        const periodDates = new Set(
+            periodRecords
+                .filter(r => r.flow && r.flow !== '無')
+                .map(r => r.date)
+        );
+
+        const firstDayOfWeek = new Date(calYear, calMonth, 1).getDay();
+        const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+        const todayStr = getTodayString();
+
+        // 補齊月初空白格
+        for (let i = 0; i < firstDayOfWeek; i++) {
+            const emptyCell = document.createElement('div');
+            emptyCell.className = 'cal-day empty';
+            grid.appendChild(emptyCell);
+        }
+
+        // 填入當月每一天（僅標示顏色，不顯示當日其他細項）
+        for (let day = 1; day <= daysInMonth; day++) {
+            const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const cell = document.createElement('div');
+            cell.className = 'cal-day';
+            cell.textContent = day;
+
+            if (dateStr === todayStr) {
+                cell.classList.add('today');
+            }
+            if (periodDates.has(dateStr)) {
+                cell.classList.add('has-period');
+            }
+
+            grid.appendChild(cell);
+        }
+    }
 
     periodForm.addEventListener('submit', function(e) {
         e.preventDefault();
@@ -432,7 +619,7 @@
         const temperature = document.getElementById('temperature').value;
         const flow = document.getElementById('flow').value;
         const note = document.getElementById('period-note').value;
-        const hasSex = document.getElementById('has-sex').checked; // 取得開關狀態
+        const hasSex = document.getElementById('has-sex').checked;
         const mood = document.getElementById('mood').value;
         
         const symptoms = Array.from(document.querySelectorAll('input[name="symptom"]:checked'))
@@ -448,7 +635,7 @@
                 date,
                 temperature,
                 flow,
-                hasSex, // 儲存性行為
+                hasSex,
                 symptoms,
                 mood,
                 note
@@ -460,12 +647,12 @@
         localStorage.setItem('period_records', JSON.stringify(periodRecords));
         
         periodForm.reset();
-        document.getElementById('period-date').valueAsDate = new Date();
+        document.getElementById('period-date').value = getTodayString();
         renderPeriod();
     });
 
     function deletePeriodRecord(id) {
-        if(confirm('確定要刪除這筆月經紀錄嗎？')) {
+        if (confirm('確定要刪除這筆月經紀錄嗎？')) {
             periodRecords = periodRecords.filter(r => r.id !== id);
             localStorage.setItem('period_records', JSON.stringify(periodRecords));
             renderPeriod();
@@ -479,7 +666,7 @@
             document.getElementById('period-date').value = record.date;
             document.getElementById('temperature').value = record.temperature || '';
             document.getElementById('flow').value = record.flow;
-            document.getElementById('has-sex').checked = record.hasSex || false; // 設定開關狀態
+            document.getElementById('has-sex').checked = record.hasSex || false;
             document.getElementById('mood').value = record.mood;
             document.getElementById('period-note').value = record.note || '';
             
@@ -493,86 +680,84 @@
         }
     }
 
-    function updateChart() {
-        const ctx = document.getElementById('tempChart').getContext('2d');
-        const chartData = [...periodRecords]
-            .filter(r => r.temperature)
-            .sort((a, b) => new Date(a.date) - new Date(b.date));
+    function updatePrediction() {
+        const activePeriodDates = [...new Set(
+            periodRecords
+                .filter(r => r.flow && r.flow !== '無')
+                .map(r => r.date)
+        )].sort();
 
-        const labels = chartData.map(r => r.date);
-        const data = chartData.map(r => parseFloat(r.temperature));
+        if (activePeriodDates.length === 0) {
+            predictionText.textContent = '記錄幾次生理期後，這裡將為您精準預測';
+            return;
+        }
 
-        if (tempChart) tempChart.destroy();
-
-        tempChart = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: labels,
-                datasets: [{
-                    label: '基礎體溫 (°C)',
-                    data: data,
-                    borderColor: '#ff6b81',
-                    backgroundColor: 'rgba(255, 107, 129, 0.1)',
-                    borderWidth: 2,
-                    pointRadius: 4,
-                    pointBackgroundColor: '#ff6b81',
-                    fill: true,
-                    tension: 0.2
-                }]
-            },
-            options: {
-                responsive: true,
-                plugins: { legend: { display: false } },
-                scales: { y: { suggestedMin: 35.5, suggestedMax: 37.5 } }
+        // 找出每次經期的第一天（與前一天有經血紀錄相隔超過 5 天視為新週期）
+        const cycleStarts = [activePeriodDates[0]];
+        for (let i = 1; i < activePeriodDates.length; i++) {
+            const prev = new Date(activePeriodDates[i - 1]);
+            const curr = new Date(activePeriodDates[i]);
+            const diffDays = (curr - prev) / (1000 * 60 * 60 * 24);
+            if (diffDays > 5) {
+                cycleStarts.push(activePeriodDates[i]);
             }
-        });
+        }
+
+        let avgCycle = 28;
+        if (cycleStarts.length >= 2) {
+            let totalDiff = 0;
+            for (let i = 1; i < cycleStarts.length; i++) {
+                totalDiff += (new Date(cycleStarts[i]) - new Date(cycleStarts[i - 1])) / (1000 * 60 * 60 * 24);
+            }
+            avgCycle = Math.round(totalDiff / (cycleStarts.length - 1));
+        }
+
+        const lastStart = new Date(cycleStarts[cycleStarts.length - 1]);
+        const nextDate = new Date(lastStart);
+        nextDate.setDate(lastStart.getDate() + avgCycle);
+
+        const nextStr = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}-${String(nextDate.getDate()).padStart(2, '0')}`;
+        predictionText.innerHTML = `預計下次經期：<strong>${nextStr}</strong>（平均週期約 ${avgCycle} 天）`;
     }
 
     function renderPeriod() {
         periodHistoryContainer.innerHTML = '';
+        renderCalendar();
+        updatePrediction();
+
         const displayRecords = [...periodRecords].sort((a, b) => new Date(b.date) - new Date(a.date));
 
         if (displayRecords.length === 0) {
             periodHistoryContainer.innerHTML = '<p style="text-align:center; color:#888;">尚無月經記錄</p>';
-            predictionText.textContent = '記錄幾次生理期後，這裡將為您精準預測';
-            updateChart();
             return;
         }
 
         displayRecords.forEach(r => {
             const div = document.createElement('div');
             div.className = 'history-item';
-            
-            // 修正：強制顯示文字，確保邏輯正確
-            let sexText = r.hasSex === true ? ' | (有性行為)' : '';
-            
-            // 判斷邊框顏色
+
+            let sexText = r.hasSex === true ? ' | ❤️ 有性行為' : '';
+
             if (r.flow === '無') {
-                div.classList.add('period-end'); // 套用勃艮第紅邊框
+                div.classList.add('period-end');
             } else if (r.hasSex === true) {
-                div.classList.add('has-sex'); // 套用粉紅邊框
+                div.classList.add('has-sex');
             }
-            // 即使同時有，上面的邏輯也只會加上一個 class，或者你可以調整 CSS 優先級
+
+            const tempText = r.temperature ? ` | 體溫：${r.temperature}°C` : '';
+            const symptomText = (r.symptoms && r.symptoms.length > 0) ? `<br>症狀：${r.symptoms.join('、')}` : '';
+            const noteText = r.note ? `<br>備註：${r.note}` : '';
 
             div.innerHTML = `
-                <strong>📅 ${r.date}</strong> ${r.temperature ? `| 🌡️ ${r.temperature}°C` : ''}<br>
-                經量: ${r.flow}${sexText} | 心情: ${r.mood}<br>
-                <small>症狀: ${r.symptoms && r.symptoms.length > 0 ? r.symptoms.join(', ') : '無'}</small><br>
-                ${r.note ? `<small>備註: ${r.note}</small>` : ''}
-                <button class="delete-btn" onclick="deletePeriodRecord(${r.id})">刪除</button>
-                <button class="delete-btn" style="right: 60px; background: #0984e3;" onclick="editPeriodRecord(${r.id})">修改</button>
+                <strong>${r.date}</strong> ｜ 經血量：${r.flow}${tempText}${sexText}<br>
+                心情：${r.mood || '平靜 😊'}${symptomText}${noteText}
+                <div class="item-actions">
+                    <button type="button" class="edit-btn" onclick="editPeriodRecord(${r.id})">編輯</button>
+                    <button type="button" class="delete-btn" onclick="deletePeriodRecord(${r.id})">刪除</button>
+                </div>
             `;
             periodHistoryContainer.appendChild(div);
         });
-
-        const heavyRecords = displayRecords.filter(r => r.flow === '量多');
-        if (heavyRecords.length >= 1) {
-            const lastDate = new Date(heavyRecords[0].date);
-            lastDate.setDate(lastDate.getDate() + 28);
-            predictionText.textContent = `預計下次經期大約在: ${lastDate.toISOString().split('T')[0]}`;
-        }
-
-        updateChart();
     }
 
     // ================= 2. 排便與喝水邏輯 =================
@@ -583,12 +768,12 @@
 
     wpForm.addEventListener('submit', function(e) {
         e.preventDefault();
-        
+
         const id = document.getElementById('wp-id').value;
         const date = document.getElementById('wp-date').value;
-        const water = document.getElementById('water').value;
+        const water = document.getElementById('water').value || '0';
         const poopCount = document.getElementById('poop-count').value;
-        const poopShape = poopCount === '0' ? '無' : document.getElementById('poop-shape').value;
+        const poopShape = poopCount === '0' ? '' : document.getElementById('poop-shape').value;
         const note = document.getElementById('wp-note').value;
 
         if (id) {
@@ -596,28 +781,27 @@
             document.getElementById('wp-id').value = '';
             document.getElementById('wp-submit-btn').textContent = '儲存排便與喝水紀錄';
         } else {
-            const newRecord = {
+            wpRecords.push({
                 id: Date.now(),
                 date,
                 water,
                 poopCount,
                 poopShape,
                 note
-            };
-            wpRecords.push(newRecord);
+            });
         }
 
         wpRecords.sort((a, b) => new Date(a.date) - new Date(b.date));
         localStorage.setItem('wp_records', JSON.stringify(wpRecords));
-        
+
         wpForm.reset();
-        document.getElementById('wp-date').valueAsDate = new Date();
+        document.getElementById('wp-date').value = getTodayString();
         togglePoopShape();
         renderWP();
     });
 
     function deleteWPRecord(id) {
-        if(confirm('確定要刪除這筆紀錄嗎？')) {
+        if (confirm('確定要刪除這筆排便與喝水紀錄嗎？')) {
             wpRecords = wpRecords.filter(r => r.id !== id);
             localStorage.setItem('wp_records', JSON.stringify(wpRecords));
             renderWP();
@@ -630,13 +814,11 @@
             document.getElementById('wp-id').value = record.id;
             document.getElementById('wp-date').value = record.date;
             document.getElementById('water').value = record.water || '';
-            document.getElementById('poop-count').value = record.poopCount;
-            
+            document.getElementById('poop-count').value = record.poopCount || '0';
             togglePoopShape();
-            if (record.poopCount !== '0') {
+            if (record.poopShape) {
                 document.getElementById('poop-shape').value = record.poopShape;
             }
-
             document.getElementById('wp-note').value = record.note || '';
 
             document.getElementById('wp-submit-btn').textContent = '修改排便與喝水紀錄';
@@ -646,13 +828,13 @@
     }
 
     function updateWaterChart() {
-        const ctx = document.getElementById('waterChart').getContext('2d');
-        const chartData = [...wpRecords]
-            .filter(r => r.water)
-            .sort((a, b) => new Date(a.date) - new Date(b.date));
+        const canvas = document.getElementById('waterChart');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
 
+        const chartData = [...wpRecords].sort((a, b) => new Date(a.date) - new Date(b.date));
         const labels = chartData.map(r => r.date);
-        const waterData = chartData.map(r => parseFloat(r.water));
+        const data = chartData.map(r => parseInt(r.water, 10) || 0);
 
         if (waterChart) waterChart.destroy();
 
@@ -662,34 +844,29 @@
                 labels: labels,
                 datasets: [{
                     label: '喝水量 (c.c.)',
-                    data: waterData,
+                    data: data,
                     backgroundColor: 'rgba(9, 132, 227, 0.6)',
                     borderColor: '#0984e3',
                     borderWidth: 1,
-                    borderRadius: 4
+                    borderRadius: 6
                 }]
             },
             options: {
                 responsive: true,
                 plugins: { legend: { display: false } },
-                scales: {
-                    y: {
-                        suggestedMin: 0,
-                        suggestedMax: 3000,
-                        title: { display: true, text: 'c.c.' }
-                    }
-                }
+                scales: { y: { beginAtZero: true } }
             }
         });
     }
 
     function renderWP() {
         wpHistoryContainer.innerHTML = '';
+        updateWaterChart();
+
         const displayRecords = [...wpRecords].sort((a, b) => new Date(b.date) - new Date(a.date));
 
         if (displayRecords.length === 0) {
             wpHistoryContainer.innerHTML = '<p style="text-align:center; color:#888;">尚無排便與喝水記錄</p>';
-            updateWaterChart();
             return;
         }
 
@@ -697,25 +874,24 @@
             const div = document.createElement('div');
             div.className = 'history-item';
             div.style.borderLeftColor = '#0984e3';
-            
-            let poopText = r.poopCount === '3' ? '3次以上' : `${r.poopCount} 次`;
-            let poopDetail = r.poopCount === '0' ? '' : ` | 型態: ${r.poopShape}`;
+
+            const countLabel = r.poopCount === '3' ? '3次以上' : `${r.poopCount} 次`;
+            const shapeText = (r.poopCount !== '0' && r.poopShape) ? `（${r.poopShape}）` : '';
+            const noteText = r.note ? `<br>備註：${r.note}` : '';
 
             div.innerHTML = `
-                <strong>📅 ${r.date}</strong><br>
-                💧 喝水量: ${r.water ? r.water + ' c.c.' : '未記錄'}<br>
-                💩 排便次數: ${poopText}${poopDetail}<br>
-                ${r.note ? `<small>備註: ${r.note}</small>` : ''}
-                <button class="delete-btn" onclick="deleteWPRecord(${r.id})">刪除</button>
-                <button class="delete-btn" style="right: 60px; background: #0984e3;" onclick="editWPRecord(${r.id})">修改</button>
+                <strong>${r.date}</strong> ｜ 💧 喝水：${r.water || 0} c.c.<br>
+                🚽 排便：${countLabel}${shapeText}${noteText}
+                <div class="item-actions">
+                    <button type="button" class="edit-btn" onclick="editWPRecord(${r.id})">編輯</button>
+                    <button type="button" class="delete-btn" onclick="deleteWPRecord(${r.id})">刪除</button>
+                </div>
             `;
             wpHistoryContainer.appendChild(div);
         });
-
-        updateWaterChart();
     }
 
-    togglePoopShape();
+    // 頁面載入時渲染初始資料
     renderPeriod();
     renderWP();
 </script>
