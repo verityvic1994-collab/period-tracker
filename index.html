@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>我的貼心健康管理 App</title>
-    <!-- 引入 Chart.js 圖表庫（供喝水趨勢圖使用） -->
+    <!-- 引入 Chart.js 圖表庫 -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         :root {
@@ -12,8 +12,10 @@
             --secondary-color: #ffe4e6;
             --bg-color: #fff5f7;
             --text-color: #333;
-            --sex-border-color: #ff7979; /* 性行為邊框顏色 (亮粉) */
-            --period-end-border-color: #880e4f; /* 月經結束邊框顏色 (勃艮第紅) */
+            --sex-border-color: #ff7979;
+            --period-end-border-color: #880e4f;
+            --water-color: #0984e3;
+            --poop-color: #00b894;
         }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -82,7 +84,7 @@
             margin-bottom: 20px;
         }
 
-        /* 月曆樣式 */
+        /* 月曆通用樣式 */
         .calendar-header {
             display: flex;
             justify-content: space-between;
@@ -111,6 +113,13 @@
         }
         .cal-btn:hover {
             background: #ffd1d8;
+        }
+        .cal-btn.blue-theme {
+            background: #e3f2fd;
+            color: var(--water-color);
+        }
+        .cal-btn.blue-theme:hover {
+            background: #bbdefb;
         }
         .calendar-weekdays {
             display: grid;
@@ -144,12 +153,22 @@
             border: 1.5px solid var(--primary-color);
             font-weight: bold;
         }
+        .cal-day.today.blue-today {
+            border-color: var(--water-color);
+        }
         /* 有月經的天數顏色標示 */
         .cal-day.has-period {
             background-color: var(--primary-color);
             color: #fff;
             font-weight: bold;
             box-shadow: 0 2px 6px rgba(255, 107, 129, 0.35);
+        }
+        /* 有排便的天數顏色標示 */
+        .cal-day.has-poop {
+            background-color: var(--poop-color);
+            color: #fff;
+            font-weight: bold;
+            box-shadow: 0 2px 6px rgba(0, 184, 148, 0.35);
         }
         .calendar-legend {
             display: flex;
@@ -168,6 +187,133 @@
             background-color: var(--primary-color);
             margin-right: 4px;
             vertical-align: middle;
+        }
+        .legend-dot.poop-dot {
+            background-color: var(--poop-color);
+        }
+
+        /* 喝水提醒卡片樣式 */
+        .reminder-card {
+            background: #e3f2fd;
+            border: 1px solid #90caf9;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            color: #0d47a1;
+        }
+        .reminder-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .reminder-header h3 {
+            margin: 0;
+            font-size: 1.05rem;
+            color: #0984e3;
+        }
+        .reminder-settings {
+            display: none;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed #90caf9;
+            text-align: left;
+        }
+        .reminder-settings.open {
+            display: block;
+        }
+        .reminder-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .reminder-row > div {
+            flex: 1;
+        }
+        .reminder-settings label {
+            font-size: 0.82rem;
+            color: #0d47a1;
+            margin-bottom: 4px;
+        }
+        .reminder-settings select,
+        .reminder-settings input[type="time"] {
+            padding: 7px 10px;
+            font-size: 0.9rem;
+            border: 1px solid #90caf9;
+            background: #fff;
+        }
+        .reminder-status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fff;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: #0984e3;
+            font-weight: bold;
+            margin-top: 8px;
+        }
+        .test-sound-btn {
+            background: #0984e3;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .test-sound-btn:hover {
+            opacity: 0.9;
+        }
+        .reminder-hint {
+            font-size: 0.78rem;
+            color: #3b6998;
+            margin: 8px 0 0 0;
+            line-height: 1.4;
+        }
+
+        /* 喝水時間到彈出提示條 */
+        .water-alert-banner {
+            display: none;
+            background: #00b894;
+            color: #fff;
+            padding: 12px;
+            border-radius: 10px;
+            margin-top: 10px;
+            text-align: center;
+            animation: pulseBanner 1.5s infinite;
+        }
+        .water-alert-banner.show {
+            display: block;
+        }
+        @keyframes pulseBanner {
+            0% { box-shadow: 0 0 0 0 rgba(0, 184, 148, 0.5); }
+            70% { box-shadow: 0 0 0 8px rgba(0, 184, 148, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 184, 148, 0); }
+        }
+        .quick-drink-btn {
+            background: #fff;
+            color: #00b894;
+            border: none;
+            border-radius: 20px;
+            padding: 6px 14px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 8px;
+            margin-right: 6px;
+        }
+        .dismiss-alert-btn {
+            background: rgba(255, 255, 255, 0.25);
+            color: #fff;
+            border: 1px solid #fff;
+            border-radius: 20px;
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            margin-top: 8px;
         }
 
         .form-group {
@@ -220,7 +366,7 @@
             margin-right: 5px;
         }
 
-        /* 性行為開關樣式 */
+        /* 開關樣式 */
         .switch-group {
             display: flex;
             align-items: center;
@@ -238,6 +384,7 @@
             display: inline-block;
             width: 50px;
             height: 24px;
+            flex-shrink: 0;
         }
         .switch-label input {
             opacity: 0;
@@ -262,6 +409,7 @@
             border-radius: 50%;
         }
         input:checked + .slider { background-color: var(--primary-color); }
+        input:checked + .slider.blue-slider { background-color: var(--water-color); }
         input:checked + .slider:before { transform: translateX(26px); }
 
         button.submit-btn {
@@ -348,14 +496,14 @@
             <p id="prediction-text" style="margin-bottom: 0;">記錄幾次生理期後，這裡將為您精準預測</p>
         </div>
 
-        <!-- 日期查看月曆卡片 -->
+        <!-- 月經日期查看月曆 -->
         <div class="chart-card">
             <div class="calendar-header">
                 <span class="calendar-title" id="calendar-month-label">📅 2026年 12月</span>
                 <div class="calendar-nav-btns">
-                    <button type="button" class="cal-btn" onclick="changeMonth(-1)">◀</button>
-                    <button type="button" class="cal-btn" onclick="resetToToday()">今天</button>
-                    <button type="button" class="cal-btn" onclick="changeMonth(1)">▶</button>
+                    <button type="button" class="cal-btn" onclick="changePeriodMonth(-1)">◀</button>
+                    <button type="button" class="cal-btn" onclick="resetPeriodToday()">今天</button>
+                    <button type="button" class="cal-btn" onclick="changePeriodMonth(1)">▶</button>
                 </div>
             </div>
             <div class="calendar-weekdays">
@@ -447,11 +595,95 @@
 
     <!-- ================= 頁面二：排便與喝水紀錄 ================= -->
     <div id="water-poop-tab" class="tab-content">
-        <div class="card" style="background: #e3f2fd; color: #0d47a1;">
-            <h3 style="margin-top: 0;">💡 健康小提示</h3>
-            <p style="margin: 0; font-size: 0.9rem;">每天補充足夠水分並規律排便，有助於維持身體新陳代謝喔！</p>
+        <!-- 喝水定時提醒功能卡片 -->
+        <div class="reminder-card">
+            <div class="reminder-header">
+                <h3>⏰ 喝水定時提醒</h3>
+                <label class="switch-label">
+                    <input type="checkbox" id="water-reminder-toggle" onchange="toggleWaterReminder()">
+                    <span class="slider blue-slider"></span>
+                </label>
+            </div>
+            <p style="margin: 0; font-size: 0.85rem;">開啟後會定時提醒您補充水分，養成喝水好習慣！</p>
+
+            <!-- 提醒詳細設定區（開啟後展開） -->
+            <div class="reminder-settings" id="reminder-settings-panel">
+                <div class="reminder-row">
+                    <div>
+                        <label for="reminder-interval">提醒間隔</label>
+                        <select id="reminder-interval" onchange="saveReminderSettings(true)">
+                            <option value="30">每 30 分鐘</option>
+                            <option value="45">每 45 分鐘</option>
+                            <option value="60" selected>每 60 分鐘</option>
+                            <option value="90">每 90 分鐘</option>
+                            <option value="120">每 2 小時</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="reminder-sound-mode">鈴聲與靜音模式</label>
+                        <select id="reminder-sound-mode" onchange="saveReminderSettings(false)">
+                            <option value="system" selected>跟隨手機系統通知音（靜音時無聲）</option>
+                            <option value="chime">網頁水滴鈴聲 ＋ 系統通知</option>
+                            <option value="silent">純視覺與震動（完全無聲）</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="reminder-row">
+                    <div>
+                        <label for="reminder-start">開始時段</label>
+                        <input type="time" id="reminder-start" value="09:00" onchange="saveReminderSettings(false)">
+                    </div>
+                    <div>
+                        <label for="reminder-end">結束時段</label>
+                        <input type="time" id="reminder-end" value="22:00" onchange="saveReminderSettings(false)">
+                    </div>
+                </div>
+
+                <div class="reminder-status-bar">
+                    <span id="reminder-countdown-text">計算下次提醒中...</span>
+                    <button type="button" class="test-sound-btn" onclick="triggerWaterReminder(true)">🔔 測試提醒</button>
+                </div>
+
+                <p class="reminder-hint">
+                    💡 <strong>靜音不打擾說明</strong>：選擇「跟隨手機系統通知音」時，音效由手機系統通知通道控制，只要手機調為靜音或震動，就不會發出聲音；若選用「網頁水滴鈴聲」則受手機媒體音量控制。
+                </p>
+            </div>
+
+            <!-- 時間到時的畫面提醒橫幅 -->
+            <div class="water-alert-banner" id="water-alert-banner">
+                <div style="font-weight: bold; font-size: 1rem;">💧 喝水時間到囉！起來喝杯水吧～</div>
+                <button type="button" class="quick-drink-btn" onclick="quickLogWater(250)">✅ 喝了一杯 (+250 c.c.)</button>
+                <button type="button" class="dismiss-alert-btn" onclick="dismissWaterAlert()">稍後再說</button>
+            </div>
         </div>
 
+        <!-- 排便日期查看月曆（僅標示顏色，不顯示其他細項） -->
+        <div class="chart-card" style="border-color: #90caf9;">
+            <div class="calendar-header">
+                <span class="calendar-title" id="poop-calendar-month-label" style="color: #0984e3;">📅 2026年 12月</span>
+                <div class="calendar-nav-btns">
+                    <button type="button" class="cal-btn blue-theme" onclick="changePoopMonth(-1)">◀</button>
+                    <button type="button" class="cal-btn blue-theme" onclick="resetPoopToday()">今天</button>
+                    <button type="button" class="cal-btn blue-theme" onclick="changePoopMonth(1)">▶</button>
+                </div>
+            </div>
+            <div class="calendar-weekdays">
+                <div>日</div>
+                <div>一</div>
+                <div>二</div>
+                <div>三</div>
+                <div>四</div>
+                <div>五</div>
+                <div>六</div>
+            </div>
+            <div class="calendar-grid" id="poop-calendar-grid"></div>
+            <div class="calendar-legend">
+                <span><span class="legend-dot poop-dot"></span>有排便的日子</span>
+            </div>
+        </div>
+
+        <!-- 每日喝水量趨勢圖 -->
         <div class="chart-card" style="border-color: #90caf9;">
             <h3 style="text-align: center; margin-top: 0; color: #0984e3; font-size: 1rem;">📊 每日喝水量趨勢圖</h3>
             <canvas id="waterChart"></canvas>
@@ -506,7 +738,8 @@
 </div>
 
 <script>
-    // 初始化日期欄位為今日
+    const ORIGINAL_TITLE = document.title;
+
     function getTodayString() {
         const now = new Date();
         const y = now.getFullYear();
@@ -525,10 +758,11 @@
         if (tabName === 'period') {
             document.querySelector('.nav-tabs button:nth-child(1)').classList.add('active');
             document.getElementById('period-tab').classList.add('active');
-            renderCalendar();
+            renderPeriodCalendar();
         } else {
             document.querySelector('.nav-tabs button:nth-child(2)').classList.add('active');
             document.getElementById('water-poop-tab').classList.add('active');
+            renderPoopCalendar();
             updateWaterChart();
         }
     }
@@ -545,67 +779,59 @@
     const periodHistoryContainer = document.getElementById('period-history-container');
     const predictionText = document.getElementById('prediction-text');
 
-    // 目前月曆檢視的年份與月份 (0-indexed)
-    const initialDate = new Date();
-    let calYear = initialDate.getFullYear();
-    let calMonth = initialDate.getMonth();
+    const initDate = new Date();
+    let periodCalYear = initDate.getFullYear();
+    let periodCalMonth = initDate.getMonth();
 
-    function changeMonth(delta) {
-        calMonth += delta;
-        if (calMonth < 0) {
-            calMonth = 11;
-            calYear--;
-        } else if (calMonth > 11) {
-            calMonth = 0;
-            calYear++;
+    function changePeriodMonth(delta) {
+        periodCalMonth += delta;
+        if (periodCalMonth < 0) {
+            periodCalMonth = 11;
+            periodCalYear--;
+        } else if (periodCalMonth > 11) {
+            periodCalMonth = 0;
+            periodCalYear++;
         }
-        renderCalendar();
+        renderPeriodCalendar();
     }
 
-    function resetToToday() {
+    function resetPeriodToday() {
         const now = new Date();
-        calYear = now.getFullYear();
-        calMonth = now.getMonth();
-        renderCalendar();
+        periodCalYear = now.getFullYear();
+        periodCalMonth = now.getMonth();
+        renderPeriodCalendar();
     }
 
-    function renderCalendar() {
+    function renderPeriodCalendar() {
         const grid = document.getElementById('calendar-grid');
         const label = document.getElementById('calendar-month-label');
-        label.textContent = `📅 ${calYear}年 ${calMonth + 1}月`;
+        label.textContent = `📅 ${periodCalYear}年 ${periodCalMonth + 1}月`;
         grid.innerHTML = '';
 
-        // 整理所有「有月經」的日期集合 (經血量不為 '無')
         const periodDates = new Set(
             periodRecords
                 .filter(r => r.flow && r.flow !== '無')
                 .map(r => r.date)
         );
 
-        const firstDayOfWeek = new Date(calYear, calMonth, 1).getDay();
-        const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+        const firstDayOfWeek = new Date(periodCalYear, periodCalMonth, 1).getDay();
+        const daysInMonth = new Date(periodCalYear, periodCalMonth + 1, 0).getDate();
         const todayStr = getTodayString();
 
-        // 補齊月初空白格
         for (let i = 0; i < firstDayOfWeek; i++) {
             const emptyCell = document.createElement('div');
             emptyCell.className = 'cal-day empty';
             grid.appendChild(emptyCell);
         }
 
-        // 填入當月每一天（僅標示顏色，不顯示當日其他細項）
         for (let day = 1; day <= daysInMonth; day++) {
-            const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const dateStr = `${periodCalYear}-${String(periodCalMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
             const cell = document.createElement('div');
             cell.className = 'cal-day';
             cell.textContent = day;
 
-            if (dateStr === todayStr) {
-                cell.classList.add('today');
-            }
-            if (periodDates.has(dateStr)) {
-                cell.classList.add('has-period');
-            }
+            if (dateStr === todayStr) cell.classList.add('today');
+            if (periodDates.has(dateStr)) cell.classList.add('has-period');
 
             grid.appendChild(cell);
         }
@@ -630,7 +856,7 @@
             document.getElementById('period-id').value = '';
             document.getElementById('period-submit-btn').textContent = '儲存月經紀錄';
         } else {
-            const newRecord = {
+            periodRecords.push({
                 id: Date.now(),
                 date,
                 temperature,
@@ -639,8 +865,7 @@
                 symptoms,
                 mood,
                 note
-            };
-            periodRecords.push(newRecord);
+            });
         }
 
         periodRecords.sort((a, b) => new Date(a.date) - new Date(b.date));
@@ -692,7 +917,6 @@
             return;
         }
 
-        // 找出每次經期的第一天（與前一天有經血紀錄相隔超過 5 天視為新週期）
         const cycleStarts = [activePeriodDates[0]];
         for (let i = 1; i < activePeriodDates.length; i++) {
             const prev = new Date(activePeriodDates[i - 1]);
@@ -722,7 +946,7 @@
 
     function renderPeriod() {
         periodHistoryContainer.innerHTML = '';
-        renderCalendar();
+        renderPeriodCalendar();
         updatePrediction();
 
         const displayRecords = [...periodRecords].sort((a, b) => new Date(b.date) - new Date(a.date));
@@ -760,11 +984,70 @@
         });
     }
 
-    // ================= 2. 排便與喝水邏輯 =================
+    // ================= 2. 排便月曆與喝水紀錄邏輯 =================
     let wpRecords = JSON.parse(localStorage.getItem('wp_records')) || [];
     const wpForm = document.getElementById('wp-form');
     const wpHistoryContainer = document.getElementById('wp-history-container');
     let waterChart = null;
+
+    let poopCalYear = initDate.getFullYear();
+    let poopCalMonth = initDate.getMonth();
+
+    function changePoopMonth(delta) {
+        poopCalMonth += delta;
+        if (poopCalMonth < 0) {
+            poopCalMonth = 11;
+            poopCalYear--;
+        } else if (poopCalMonth > 11) {
+            poopCalMonth = 0;
+            poopCalYear++;
+        }
+        renderPoopCalendar();
+    }
+
+    function resetPoopToday() {
+        const now = new Date();
+        poopCalYear = now.getFullYear();
+        poopCalMonth = now.getMonth();
+        renderPoopCalendar();
+    }
+
+    function renderPoopCalendar() {
+        const grid = document.getElementById('poop-calendar-grid');
+        const label = document.getElementById('poop-calendar-month-label');
+        label.textContent = `📅 ${poopCalYear}年 ${poopCalMonth + 1}月`;
+        grid.innerHTML = '';
+
+        // 整理所有「有排便」的日期集合 (poopCount 不為 '0')
+        const poopDates = new Set(
+            wpRecords
+                .filter(r => r.poopCount && r.poopCount !== '0')
+                .map(r => r.date)
+        );
+
+        const firstDayOfWeek = new Date(poopCalYear, poopCalMonth, 1).getDay();
+        const daysInMonth = new Date(poopCalYear, poopCalMonth + 1, 0).getDate();
+        const todayStr = getTodayString();
+
+        for (let i = 0; i < firstDayOfWeek; i++) {
+            const emptyCell = document.createElement('div');
+            emptyCell.className = 'cal-day empty';
+            grid.appendChild(emptyCell);
+        }
+
+        // 僅標示有排便日期的顏色，不顯示當日其他資訊細項
+        for (let day = 1; day <= daysInMonth; day++) {
+            const dateStr = `${poopCalYear}-${String(poopCalMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const cell = document.createElement('div');
+            cell.className = 'cal-day';
+            cell.textContent = day;
+
+            if (dateStr === todayStr) cell.classList.add('today', 'blue-today');
+            if (poopDates.has(dateStr)) cell.classList.add('has-poop');
+
+            grid.appendChild(cell);
+        }
+    }
 
     wpForm.addEventListener('submit', function(e) {
         e.preventDefault();
@@ -861,6 +1144,7 @@
 
     function renderWP() {
         wpHistoryContainer.innerHTML = '';
+        renderPoopCalendar();
         updateWaterChart();
 
         const displayRecords = [...wpRecords].sort((a, b) => new Date(b.date) - new Date(a.date));
@@ -891,9 +1175,255 @@
         });
     }
 
-    // 頁面載入時渲染初始資料
+    // ================= 3. 喝水提醒與靜音相容邏輯 =================
+    let reminderSettings = JSON.parse(localStorage.getItem('water_reminder_settings')) || {
+        enabled: false,
+        intervalMinutes: 60,
+        soundMode: 'system', // 'system' | 'chime' | 'silent'
+        startTime: '09:00',
+        endTime: '22:00',
+        nextTriggerTime: null
+    };
+
+    let reminderTicker = null;
+    let audioCtx = null;
+
+    function initAudioContext() {
+        try {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass && !audioCtx) {
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        } catch (e) {
+            // 忽略不支援 Web Audio 的環境
+        }
+    }
+
+    // 合成柔和清脆的水滴提示鈴聲
+    function playWaterDropChime() {
+        initAudioContext();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const notes = [587.33, 880.00]; // D5 -> A5 清脆雙音
+        notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.15, now + idx * 0.16 + 0.12);
+
+            gain.gain.setValueAtTime(0.001, now + idx * 0.16);
+            gain.gain.exponentialRampToValueAtTime(0.25, now + idx * 0.16 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.45);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.16);
+            osc.stop(now + idx * 0.16 + 0.5);
+        });
+    }
+
+    function sendSystemNotification() {
+        if (!('Notification' in window)) return;
+        if (Notification.permission === 'granted') {
+            // 使用系統通知，手機調成靜音或震動時，OS 會自動不播放提示音
+            new Notification('💧 喝水時間到囉！', {
+                body: '休息一下喝杯水吧，保持身體水潤健康～',
+                silent: false
+            });
+        }
+    }
+
+    function isWithinActiveHours() {
+        const now = new Date();
+        const currentMins = now.getHours() * 60 + now.getMinutes();
+        const [sh, sm] = reminderSettings.startTime.split(':').map(Number);
+        const [eh, em] = reminderSettings.endTime.split(':').map(Number);
+        const startMins = sh * 60 + sm;
+        const endMins = eh * 60 + em;
+
+        if (startMins <= endMins) {
+            return currentMins >= startMins && currentMins <= endMins;
+        } else {
+            return currentMins >= startMins || currentMins <= endMins;
+        }
+    }
+
+    function scheduleNextReminder() {
+        const intervalMs = Number(reminderSettings.intervalMinutes) * 60 * 1000;
+        reminderSettings.nextTriggerTime = Date.now() + intervalMs;
+        localStorage.setItem('water_reminder_settings', JSON.stringify(reminderSettings));
+    }
+
+    function toggleWaterReminder() {
+        const enabled = document.getElementById('water-reminder-toggle').checked;
+        reminderSettings.enabled = enabled;
+
+        const panel = document.getElementById('reminder-settings-panel');
+        if (enabled) {
+            panel.classList.add('open');
+            initAudioContext();
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+            scheduleNextReminder();
+            startReminderLoop();
+        } else {
+            panel.classList.remove('open');
+            dismissWaterAlert();
+            stopReminderLoop();
+            reminderSettings.nextTriggerTime = null;
+        }
+        localStorage.setItem('water_reminder_settings', JSON.stringify(reminderSettings));
+    }
+
+    function saveReminderSettings(resetTimer) {
+        reminderSettings.intervalMinutes = Number(document.getElementById('reminder-interval').value);
+        reminderSettings.soundMode = document.getElementById('reminder-sound-mode').value;
+        reminderSettings.startTime = document.getElementById('reminder-start').value || '09:00';
+        reminderSettings.endTime = document.getElementById('reminder-end').value || '22:00';
+
+        if (reminderSettings.soundMode !== 'silent') {
+            initAudioContext();
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+        }
+
+        if (resetTimer && reminderSettings.enabled) {
+            scheduleNextReminder();
+        }
+        localStorage.setItem('water_reminder_settings', JSON.stringify(reminderSettings));
+        updateCountdownDisplay();
+    }
+
+    function triggerWaterReminder(isManualTest = false) {
+        const mode = reminderSettings.soundMode;
+
+        // 1. 震動提示（若手機支援）
+        if ('vibrate' in navigator) {
+            navigator.vibrate([200, 100, 200]);
+        }
+
+        // 2. 聲音與系統通知處理
+        if (mode === 'system') {
+            // 僅發送系統通知：手機有開鈴聲時會響系統通知音；手機若調為靜音/震動則自動無聲
+            sendSystemNotification();
+        } else if (mode === 'chime') {
+            playWaterDropChime();
+            sendSystemNotification();
+        }
+        // mode === 'silent' 時完全不發出任何聲音
+
+        // 3. 顯示畫面視覺橫幅與標題提醒
+        document.getElementById('water-alert-banner').classList.add('show');
+        document.title = '💧 該喝水囉！- ' + ORIGINAL_TITLE;
+
+        if (!isManualTest && reminderSettings.enabled) {
+            scheduleNextReminder();
+        }
+    }
+
+    function dismissWaterAlert() {
+        document.getElementById('water-alert-banner').classList.remove('show');
+        document.title = ORIGINAL_TITLE;
+    }
+
+    function quickLogWater(amount) {
+        const todayStr = getTodayString();
+        const existing = wpRecords.find(r => r.date === todayStr);
+
+        if (existing) {
+            existing.water = String((parseInt(existing.water, 10) || 0) + amount);
+        } else {
+            wpRecords.push({
+                id: Date.now(),
+                date: todayStr,
+                water: String(amount),
+                poopCount: '0',
+                poopShape: '',
+                note: ''
+            });
+        }
+
+        wpRecords.sort((a, b) => new Date(a.date) - new Date(b.date));
+        localStorage.setItem('wp_records', JSON.stringify(wpRecords));
+        renderWP();
+        dismissWaterAlert();
+
+        if (reminderSettings.enabled) {
+            scheduleNextReminder();
+            updateCountdownDisplay();
+        }
+    }
+
+    function updateCountdownDisplay() {
+        const label = document.getElementById('reminder-countdown-text');
+        if (!reminderSettings.enabled || !reminderSettings.nextTriggerTime) {
+            label.textContent = '提醒已關閉';
+            return;
+        }
+
+        if (!isWithinActiveHours()) {
+            label.textContent = `目前為休息時段（${reminderSettings.startTime} 開始提醒）`;
+            return;
+        }
+
+        const diffMs = Math.max(0, reminderSettings.nextTriggerTime - Date.now());
+        const totalSecs = Math.ceil(diffMs / 1000);
+        const mins = Math.floor(totalSecs / 60);
+        const secs = totalSecs % 60;
+        label.textContent = `距離下次提醒：${mins} 分 ${String(secs).padStart(2, '0')} 秒`;
+    }
+
+    function startReminderLoop() {
+        stopReminderLoop();
+        updateCountdownDisplay();
+        reminderTicker = setInterval(() => {
+            if (!reminderSettings.enabled) return;
+
+            if (reminderSettings.nextTriggerTime && Date.now() >= reminderSettings.nextTriggerTime) {
+                if (isWithinActiveHours()) {
+                    triggerWaterReminder(false);
+                } else {
+                    scheduleNextReminder();
+                }
+            }
+            updateCountdownDisplay();
+        }, 1000);
+    }
+
+    function stopReminderLoop() {
+        if (reminderTicker) {
+            clearInterval(reminderTicker);
+            reminderTicker = null;
+        }
+    }
+
+    function initWaterReminderUI() {
+        document.getElementById('water-reminder-toggle').checked = reminderSettings.enabled;
+        document.getElementById('reminder-interval').value = String(reminderSettings.intervalMinutes);
+        document.getElementById('reminder-sound-mode').value = reminderSettings.soundMode;
+        document.getElementById('reminder-start').value = reminderSettings.startTime;
+        document.getElementById('reminder-end').value = reminderSettings.endTime;
+
+        if (reminderSettings.enabled) {
+            document.getElementById('reminder-settings-panel').classList.add('open');
+            if (!reminderSettings.nextTriggerTime || reminderSettings.nextTriggerTime <= Date.now()) {
+                scheduleNextReminder();
+            }
+            startReminderLoop();
+        }
+    }
+
+    // 頁面載入時渲染所有初始資料
     renderPeriod();
     renderWP();
+    initWaterReminderUI();
 </script>
 
 </body>
